@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📂 إعلاناتي</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="index.html" class="logo">📱 <span>منصة</span> الإعلانات</a>
+        <div class="actions">
+            <a href="https://nofs4ii-stack.github.io/sa/" target="_blank" class="btn-publish btn-publish-sm">➕ نشر</a>
+            <a href="index.html" class="btn-publish btn-publish-sm">🔙 رجوع</a>
+        </div>
+    </nav>
+
+    <div style="max-width:800px;margin:20px auto;padding:0 20px;">
+        <h2 style="margin:20px 0;text-align:center;">📂 إعلاناتي</h2>
+        <div id="myAdsContainer">
+            <div style="text-align:center;padding:40px;">⏳ جاري التحميل...</div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/utils.js"></script>
+    <script>
+        const userId = getUserId();
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMyAds();
+        });
+
+        async function loadMyAds() {
+            const container = document.getElementById('myAdsContainer');
+            try {
+                const ads = await fetchMyAds(userId);
+                if (!ads || ads.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align:center;padding:60px 20px;color:var(--gray);">
+                            <div style="font-size:50px;margin-bottom:15px;">📭</div>
+                            <h3>ليس لديك أي إعلانات</h3>
+                            <a href="https://nofs4ii-stack.github.io/sa/" target="_blank" class="btn-publish" style="margin-top:15px;display:inline-block;">
+                                ➕ نشر إعلان جديد
+                            </a>
+                        </div>
+                    `;
+                    return;
+                }
+                renderMyAds(ads);
+            } catch (error) {
+                container.innerHTML = '<div style="text-align:center;padding:40px;color:red;">⚠️ حدث خطأ في تحميل إعلاناتك</div>';
+            }
+        }
+
+        function renderMyAds(ads) {
+            const container = document.getElementById('myAdsContainer');
+            const statusMap = {
+                'approved': '✅ منشور',
+                'pending': '⏳ قيد المراجعة',
+                'rejected': '❌ مرفوض'
+            };
+            
+            container.innerHTML = ads.map(ad => {
+                let photos = [];
+                try {
+                    photos = typeof ad.photo_ids === 'string' ? JSON.parse(ad.photo_ids) : (ad.photo_ids || []);
+                } catch { photos = []; }
+                const firstImage = photos.length > 0 ? photos[0] : null;
+                const statusText = statusMap[ad.status] || ad.status;
+                
+                return `
+                    <div style="background:white;border-radius:12px;padding:15px;margin-bottom:15px;box-shadow:0 4px 15px rgba(0,0,0,0.1);display:flex;flex-wrap:wrap;gap:15px;align-items:center;">
+                        ${firstImage ? 
+                            `<img src="${firstImage}" alt="${ad.title}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;">` : 
+                            `<div style="width:80px;height:80px;background:#eee;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:30px;">📷</div>`}
+                        <div style="flex:1;">
+                            <div style="font-weight:bold;margin-bottom:5px;">${ad.title}</div>
+                            <div style="font-size:13px;color:var(--gray);">📍 ${ad.region || 'غير محدد'} | ${statusText} | 🕐 ${timeAgo(ad.created_at)}</div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button onclick="editAd(${ad.ad_id})" style="padding:6px 14px;border:none;border-radius:8px;cursor:pointer;background:var(--secondary);color:white;">✏️ تعديل</button>
+                            <button onclick="deleteAd(${ad.ad_id})" style="padding:6px 14px;border:none;border-radius:8px;cursor:pointer;background:#FF6B6B;color:white;">🗑️ حذف</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function editAd(adId) {
+            window.open(`https://nofs4ii-stack.github.io/sa/?edit=${adId}`, '_blank');
+        }
+
+        async function deleteAd(adId) {
+            if (confirm('⚠️ هل أنت متأكد من حذف هذا الإعلان؟')) {
+                try {
+                    const response = await fetch(`${API_URL}/api/delete-ad`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ad_id: adId, user_id: userId })
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        showToast('✅ تم حذف الإعلان');
+                        loadMyAds();
+                    } else {
+                        showToast('❌ حدث خطأ في الحذف', 'error');
+                    }
+                } catch (error) {
+                    showToast('❌ حدث خطأ في الحذف', 'error');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

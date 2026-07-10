@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📱 منصة الإعلانات - عرض الإعلانات</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="assets/favicon.ico">
+</head>
+<body>
+
+    <!-- ===== شريط التنقل ===== -->
+    <nav class="navbar">
+        <a href="index.html" class="logo">📱 <span>منصة</span> الإعلانات</a>
+        <div class="actions">
+            <!-- زر نشر إعلان يفتح WebApp النشر -->
+            <a href="https://nofs4ii-stack.github.io/sa/" target="_blank" class="btn-publish">
+                ➕ نشر إعلان
+            </a>
+            <a href="my-ads.html" class="btn-publish btn-publish-sm">📂 إعلاناتي</a>
+            <a href="favorites.html" class="btn-publish btn-publish-sm">⭐ المفضلة</a>
+        </div>
+    </nav>
+
+    <!-- ===== شريط البحث والفلتر ===== -->
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="🔍 بحث عن إعلان..." aria-label="بحث">
+        <select id="regionFilter" aria-label="المنطقة">
+            <option value="all">🌍 جميع المناطق</option>
+            <option value="الرياض">الرياض</option>
+            <option value="جدة">جدة</option>
+            <option value="مكة">مكة</option>
+            <option value="المدينة">المدينة</option>
+            <option value="الدمام">الدمام</option>
+            <option value="الخبر">الخبر</option>
+            <option value="تبوك">تبوك</option>
+            <option value="أبها">أبها</option>
+            <option value="حائل">حائل</option>
+            <option value="القصيم">القصيم</option>
+            <option value="نجران">نجران</option>
+            <option value="جازان">جازان</option>
+        </select>
+        <button class="search-btn" onclick="performSearch()">🔍 بحث</button>
+
+        <!-- إعدادات العرض -->
+        <div class="display-settings">
+            <label>📊 عرض:</label>
+            <select id="displayMode" onchange="changeDisplayMode(this.value)">
+                <option value="grid">شبكة</option>
+                <option value="list">قائمة</option>
+            </select>
+            <label>📄 عدد:</label>
+            <select id="itemsPerPage" onchange="changeItemsPerPage(this.value)">
+                <option value="10">10</option>
+                <option value="12" selected>12</option>
+                <option value="15">15</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- ===== شبكة الإعلانات ===== -->
+    <div id="adsContainer" class="ads-grid">
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+        <div class="loading-card"></div>
+    </div>
+
+    <!-- ===== الترقيم ===== -->
+    <div id="pagination" class="pagination"></div>
+
+    <!-- ===== روابط سريعة ===== -->
+    <div class="footer-links">
+        <a href="my-ads.html">📂 إعلاناتي</a>
+        <a href="favorites.html">⭐ المفضلة</a>
+        <a href="https://nofs4ii-stack.github.io/sa/" target="_blank">➕ نشر إعلان</a>
+    </div>
+
+    <!-- ===== جافا سكريبت ===== -->
+    <script src="js/api.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
