@@ -1,6 +1,6 @@
 // ===== إعدادات الـ API =====
 // ⚠️ غير هذا الرابط عندما تنقل البوت للاستضافة
-const API_URL = 'http://localhost:8000';
+const API_URL = 'http://100.64.163.6:8000';
 
 // ===== جلب جميع الإعلانات =====
 async function fetchAllAds(page = 1, limit = 12) {
