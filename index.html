@@ -3,84 +3,665 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>📱 منصة الإعلانات - عرض الإعلانات</title>
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="icon" href="assets/favicon.ico">
+    <title>منصة الإعلانات المبوبة</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #0088cc;
+            --primary-dark: #006699;
+            --bg: #f5f5f5;
+            --card-bg: #ffffff;
+            --text: #333333;
+            --text-light: #666666;
+            --border: #e0e0e0;
+            --success: #4caf50;
+            --danger: #f44336;
+            --warning: #ff9800;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 { font-size: 1.5rem; margin-bottom: 5px; }
+        .header p { font-size: 0.9rem; opacity: 0.9; }
+
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            background: var(--card-bg);
+            margin: 10px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .search-bar input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .search-bar input:focus { border-color: var(--primary); }
+
+        .search-bar button {
+            padding: 12px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        .search-bar button:hover { background: var(--primary-dark); }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            padding: 0 15px 15px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .filters::-webkit-scrollbar { display: none; }
+
+        .filter-btn {
+            padding: 8px 16px;
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .ads-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            padding: 0 15px 20px;
+        }
+
+        .ad-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .ad-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .ad-card .image-container {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ad-card .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .ad-card .image-container .no-image {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .ad-card .content {
+            padding: 15px;
+        }
+
+        .ad-card .content h3 {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .ad-card .content .meta {
+            display: flex;
+            gap: 15px;
+            color: var(--text-light);
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+        }
+
+        .ad-card .content .meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .ad-card .content .description {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .ad-card .content .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: var(--primary);
+            color: white;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin-top: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-light);
+        }
+
+        .empty .icon { font-size: 4rem; margin-bottom: 15px; }
+        .empty h3 { font-size: 1.3rem; margin-bottom: 10px; }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+        }
+
+        .pagination button {
+            padding: 10px 20px;
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: var(--card-bg);
+            border-radius: 16px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal .close-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            z-index: 10;
+        }
+
+        .modal .modal-image {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .modal .modal-content {
+            padding: 20px;
+        }
+
+        .modal .modal-content h2 { margin-bottom: 10px; }
+        .modal .modal-content .meta { 
+            display: flex; 
+            gap: 20px; 
+            color: var(--text-light); 
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+        .modal .modal-content .description { 
+            line-height: 1.8; 
+            color: var(--text);
+            white-space: pre-wrap;
+        }
+
+        .modal .modal-content .contact-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.3s;
+        }
+
+        .modal .modal-content .contact-btn:hover { background: #45a049; }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px;
+            background: var(--card-bg);
+            margin: 10px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .stats-bar .stat {
+            text-align: center;
+        }
+
+        .stats-bar .stat .number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stats-bar .stat .label {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        @media (max-width: 600px) {
+            .ads-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.2rem; }
+        }
+    </style>
 </head>
 <body>
+    <div class="header">
+        <h1>📢 منصة الإعلانات المبوبة</h1>
+        <p>اكتشف أفضل الإعلانات في المملكة</p>
+    </div>
 
-    <!-- ===== شريط التنقل ===== -->
-    <nav class="navbar">
-        <a href="index.html" class="logo">📱 <span>منصة</span> الإعلانات</a>
-        <div class="actions">
-            <!-- زر نشر إعلان يفتح WebApp النشر -->
-            <a href="https://nofs4ii-stack.github.io/sa/" target="_blank" class="btn-publish">
-                ➕ نشر إعلان
-            </a>
-            <a href="my-ads.html" class="btn-publish btn-publish-sm">📂 إعلاناتي</a>
-            <a href="favorites.html" class="btn-publish btn-publish-sm">⭐ المفضلة</a>
+    <div class="stats-bar" id="statsBar">
+        <div class="stat">
+            <div class="number" id="totalAds">-</div>
+            <div class="label">إعلان نشط</div>
         </div>
-    </nav>
+        <div class="stat">
+            <div class="number" id="totalUsers">-</div>
+            <div class="label">مستخدم</div>
+        </div>
+    </div>
 
-    <!-- ===== شريط البحث والفلتر ===== -->
     <div class="search-bar">
-        <input type="text" id="searchInput" placeholder="🔍 بحث عن إعلان..." aria-label="بحث">
-        <select id="regionFilter" aria-label="المنطقة">
-            <option value="all">🌍 جميع المناطق</option>
-            <option value="الرياض">الرياض</option>
-            <option value="جدة">جدة</option>
-            <option value="مكة">مكة</option>
-            <option value="المدينة">المدينة</option>
-            <option value="الدمام">الدمام</option>
-            <option value="الخبر">الخبر</option>
-            <option value="تبوك">تبوك</option>
-            <option value="أبها">أبها</option>
-            <option value="حائل">حائل</option>
-            <option value="القصيم">القصيم</option>
-            <option value="نجران">نجران</option>
-            <option value="جازان">جازان</option>
-        </select>
-        <button class="search-btn" onclick="performSearch()">🔍 بحث</button>
+        <input type="text" id="searchInput" placeholder="🔍 ابحث في الإعلانات...">
+        <button onclick="searchAds()">بحث</button>
+    </div>
 
-        <!-- إعدادات العرض -->
-        <div class="display-settings">
-            <label>📊 عرض:</label>
-            <select id="displayMode" onchange="changeDisplayMode(this.value)">
-                <option value="grid">شبكة</option>
-                <option value="list">قائمة</option>
-            </select>
-            <label>📄 عدد:</label>
-            <select id="itemsPerPage" onchange="changeItemsPerPage(this.value)">
-                <option value="10">10</option>
-                <option value="12" selected>12</option>
-                <option value="15">15</option>
-            </select>
+    <div class="filters" id="regionFilters">
+        <button class="filter-btn active" onclick="filterRegion('all')">🌍 الكل</button>
+    </div>
+
+    <div id="adsContainer">
+        <div class="loading">جاري تحميل الإعلانات...</div>
+    </div>
+
+    <div class="pagination" id="pagination"></div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <button class="close-btn" onclick="closeModal()">×</button>
+            <img class="modal-image" id="modalImage" src="" alt="">
+            <div class="modal-content">
+                <h2 id="modalTitle"></h2>
+                <div class="meta">
+                    <span>📍 <span id="modalRegion"></span></span>
+                    <span>👁️ <span id="modalViews"></span> مشاهدة</span>
+                    <span>🕐 <span id="modalDate"></span></span>
+                </div>
+                <div class="description" id="modalDescription"></div>
+                <button class="contact-btn" id="contactBtn" onclick="copyContact()">📱 نسخ رقم التواصل</button>
+            </div>
         </div>
     </div>
 
-    <!-- ===== شبكة الإعلانات ===== -->
-    <div id="adsContainer" class="ads-grid">
-        <div class="loading-card"></div>
-        <div class="loading-card"></div>
-        <div class="loading-card"></div>
-        <div class="loading-card"></div>
-        <div class="loading-card"></div>
-        <div class="loading-card"></div>
-    </div>
+    <script>
+        // إعدادات
+        const API_BASE = window.location.origin.includes('localhost') 
+            ? 'http://localhost:8000' 
+            : window.location.origin;
 
-    <!-- ===== الترقيم ===== -->
-    <div id="pagination" class="pagination"></div>
+        let currentPage = 1;
+        let currentRegion = 'all';
+        let currentSearch = '';
+        let adsData = [];
 
-    <!-- ===== روابط سريعة ===== -->
-    <div class="footer-links">
-        <a href="my-ads.html">📂 إعلاناتي</a>
-        <a href="favorites.html">⭐ المفضلة</a>
-        <a href="https://nofs4ii-stack.github.io/sa/" target="_blank">➕ نشر إعلان</a>
-    </div>
+        // تهيئة Telegram WebApp
+        if (window.Telegram && window.Telegram.WebApp) {
+            const tg = window.Telegram.WebApp;
+            tg.ready();
+            tg.expand();
+        }
 
-    <!-- ===== جافا سكريبت ===== -->
-    <script src="js/api.js"></script>
-    <script src="js/utils.js"></script>
-    <script src="js/main.js"></script>
+        // تحميل المناطق
+        async function loadRegions() {
+            try {
+                const res = await fetch(`${API_BASE}/api/regions`);
+                const data = await res.json();
+                const container = document.getElementById('regionFilters');
+                data.regions.forEach(region => {
+                    const btn = document.createElement('button');
+                    btn.className = 'filter-btn';
+                    btn.textContent = region;
+                    btn.onclick = () => filterRegion(region);
+                    container.appendChild(btn);
+                });
+            } catch (e) {
+                console.error('Error loading regions:', e);
+            }
+        }
+
+        // تحميل الإحصائيات
+        async function loadStats() {
+            try {
+                const res = await fetch(`${API_BASE}/api/stats`);
+                const data = await res.json();
+                document.getElementById('totalAds').textContent = data.total_ads;
+                document.getElementById('totalUsers').textContent = data.total_users;
+            } catch (e) {
+                console.error('Error loading stats:', e);
+            }
+        }
+
+        // تحميل الإعلانات
+        async function loadAds(page = 1) {
+            currentPage = page;
+            const container = document.getElementById('adsContainer');
+            container.innerHTML = '<div class="loading">جاري تحميل الإعلانات...</div>';
+
+            try {
+                let url;
+                if (currentSearch) {
+                    url = `${API_BASE}/api/search?q=${encodeURIComponent(currentSearch)}&region=${currentRegion}`;
+                } else {
+                    url = `${API_BASE}/api/ads?page=${page}&limit=12`;
+                }
+
+                const res = await fetch(url);
+                const data = await res.json();
+                adsData = data.ads || [];
+
+                renderAds(adsData);
+                renderPagination(data.total, data.page, data.limit);
+            } catch (e) {
+                container.innerHTML = `
+                    <div class="empty">
+                        <div class="icon">⚠️</div>
+                        <h3>تعذر تحميل الإعلانات</h3>
+                        <p>يرجى التحقق من الاتصال بالإنترنت</p>
+                    </div>
+                `;
+            }
+        }
+
+        // عرض الإعلانات
+        function renderAds(ads) {
+            const container = document.getElementById('adsContainer');
+
+            if (ads.length === 0) {
+                container.innerHTML = `
+                    <div class="empty">
+                        <div class="icon">📭</div>
+                        <h3>لا توجد إعلانات</h3>
+                        <p>كن أول من ينشر إعلاناً!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '<div class="ads-grid"></div>';
+            const grid = container.querySelector('.ads-grid');
+
+            ads.forEach(ad => {
+                const photos = ad.photo_ids ? JSON.parse(ad.photo_ids) : [];
+                const hasPhoto = photos.length > 0;
+                const photoUrl = hasPhoto ? photos[0] : '';
+
+                const card = document.createElement('div');
+                card.className = 'ad-card';
+                card.onclick = () => openModal(ad);
+
+                const timeAgo = getTimeAgo(ad.created_at);
+
+                card.innerHTML = `
+                    <div class="image-container">
+                        ${hasPhoto 
+                            ? `<img src="${photoUrl}" alt="${ad.title}" onerror="this.parentElement.innerHTML='<span class=\\'no-image\\'>📝</span>'">`
+                            : '<span class="no-image">📝</span>'
+                        }
+                    </div>
+                    <div class="content">
+                        <h3>${escapeHtml(ad.title)}</h3>
+                        <div class="meta">
+                            <span>📍 ${ad.region || 'غير محدد'}</span>
+                            <span>👁️ ${ad.views || 0}</span>
+                            <span>🕐 ${timeAgo}</span>
+                        </div>
+                        <div class="description">${escapeHtml(ad.text || '').substring(0, 100)}...</div>
+                        <span class="badge">#${ad.ad_id}</span>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        // عرض أزرار التنقل
+        function renderPagination(total, page, limit) {
+            const container = document.getElementById('pagination');
+            if (!total || total <= limit) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const totalPages = Math.ceil(total / limit);
+
+            container.innerHTML = `
+                <button ${page <= 1 ? 'disabled' : ''} onclick="loadAds(${page - 1})">◀️ السابق</button>
+                <span style="padding: 10px;">صفحة ${page} من ${totalPages}</span>
+                <button ${page >= totalPages ? 'disabled' : ''} onclick="loadAds(${page + 1})">التالي ▶️</button>
+            `;
+        }
+
+        // فتح نافذة التفاصيل
+        function openModal(ad) {
+            const photos = ad.photo_ids ? JSON.parse(ad.photo_ids) : [];
+            const hasPhoto = photos.length > 0;
+
+            document.getElementById('modalImage').src = hasPhoto ? photos[0] : '';
+            document.getElementById('modalImage').style.display = hasPhoto ? 'block' : 'none';
+            document.getElementById('modalTitle').textContent = ad.title;
+            document.getElementById('modalRegion').textContent = ad.region || 'غير محدد';
+            document.getElementById('modalViews').textContent = ad.views || 0;
+            document.getElementById('modalDate').textContent = getTimeAgo(ad.created_at);
+            document.getElementById('modalDescription').textContent = ad.text || '';
+
+            // استخراج رقم الجوال من النص
+            const phoneMatch = ad.text ? ad.text.match(/05\d{8}/) : null;
+            const contactBtn = document.getElementById('contactBtn');
+            if (phoneMatch) {
+                contactBtn.textContent = '📱 نسخ رقم التواصل: ' + phoneMatch[0];
+                contactBtn.dataset.phone = phoneMatch[0];
+            } else {
+                contactBtn.textContent = '📱 لا يوجد رقم تواصل';
+                contactBtn.disabled = true;
+            }
+
+            document.getElementById('modalOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        // إغلاق النافذة
+        function closeModal(event) {
+            if (!event || event.target === document.getElementById('modalOverlay')) {
+                document.getElementById('modalOverlay').classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        }
+
+        // نسخ رقم التواصل
+        function copyContact() {
+            const phone = document.getElementById('contactBtn').dataset.phone;
+            if (phone) {
+                navigator.clipboard.writeText(phone).then(() => {
+                    const btn = document.getElementById('contactBtn');
+                    const original = btn.textContent;
+                    btn.textContent = '✅ تم النسخ!';
+                    setTimeout(() => btn.textContent = original, 2000);
+                });
+            }
+        }
+
+        // تصفية حسب المنطقة
+        function filterRegion(region) {
+            currentRegion = region;
+            currentSearch = '';
+            document.getElementById('searchInput').value = '';
+
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            loadAds(1);
+        }
+
+        // البحث
+        function searchAds() {
+            currentSearch = document.getElementById('searchInput').value.trim();
+            if (currentSearch.length < 2) {
+                alert('كلمة البحث قصيرة جداً');
+                return;
+            }
+            loadAds(1);
+        }
+
+        // البحث عند الضغط على Enter
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchAds();
+        });
+
+        // حساب الوقت المنقضي
+        function getTimeAgo(dateString) {
+            if (!dateString) return 'حديث';
+            const date = new Date(dateString);
+            const now = new Date();
+            const diff = Math.floor((now - date) / 1000);
+
+            if (diff < 60) return 'الآن';
+            if (diff < 3600) return `منذ ${Math.floor(diff / 60)} دقيقة`;
+            if (diff < 86400) return `منذ ${Math.floor(diff / 3600)} ساعة`;
+            if (diff < 2592000) return `منذ ${Math.floor(diff / 86400)} يوم`;
+            return date.toLocaleDateString('ar-SA');
+        }
+
+        // حماية من XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // التحميل الأولي
+        document.addEventListener('DOMContentLoaded', () => {
+            loadRegions();
+            loadStats();
+            loadAds();
+        });
+    </script>
 </body>
 </html>
