@@ -337,6 +337,10 @@
             tg.ready();
             tg.expand();
             tg.MainButton.hide();
+            console.log("Telegram WebApp initialized");
+        } else {
+            console.error("Telegram WebApp not available");
+            alert("يجب فتح هذه الصفحة من داخل تليجرام");
         }
 
         // عداد الأحرف
@@ -385,12 +389,21 @@
             if (tg) {
                 document.getElementById('loadingOverlay').classList.add('active');
 
-                tg.sendData(JSON.stringify(data));
+                console.log("Sending data:", data);
 
-                // إغلاق WebApp لإرسال البيانات فوراً
-                setTimeout(() => {
-                    tg.close();
-                }, 500);
+                try {
+                    tg.sendData(JSON.stringify(data));
+                    console.log("Data sent successfully");
+
+                    // إغلاق WebApp بعد إرسال البيانات
+                    setTimeout(() => {
+                        tg.close();
+                    }, 300);
+                } catch (e) {
+                    console.error("Error sending data:", e);
+                    alert("حدث خطأ أثناء الإرسال: " + e.message);
+                    document.getElementById('loadingOverlay').classList.remove('active');
+                }
             } else {
                 // للاختبار خارج تليجرام
                 showError('يجب فتح هذه الصفحة من داخل تليجرام');
