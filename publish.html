@@ -381,12 +381,10 @@
 
                 tg.sendData(JSON.stringify(data));
 
-                // إظهار رسالة النجاح
+                // إغلاق WebApp لإرسال البيانات فوراً
                 setTimeout(() => {
-                    document.getElementById('loadingOverlay').classList.remove('active');
-                    document.getElementById('formCard').style.display = 'none';
-                    document.getElementById('successMessage').style.display = 'block';
-                }, 1500);
+                    tg.close();
+                }, 500);
             } else {
                 // للاختبار خارج تليجرام
                 showError('يجب فتح هذه الصفحة من داخل تليجرام');
