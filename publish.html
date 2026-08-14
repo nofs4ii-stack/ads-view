@@ -324,22 +324,41 @@
         </div>
     </div>
 
+    <!-- Debug Panel -->
+    <div id="debugPanel" style="position: fixed; bottom: 0; left: 0; right: 0; background: #333; color: #0f0; padding: 10px; font-family: monospace; font-size: 12px; max-height: 150px; overflow-y: auto; z-index: 9999; display: none;">
+        <div style="color: #fff; font-weight: bold; margin-bottom: 5px;">Debug:</div>
+        <div id="debugContent"></div>
+    </div>
+
     <div class="loading-overlay" id="loadingOverlay">
         <div class="spinner"></div>
         <p>جاري إرسال الإعلان...</p>
     </div>
 
     <script>
+        // دالة Debug مرئية
+        function debug(msg) {
+            const panel = document.getElementById('debugPanel');
+            const content = document.getElementById('debugContent');
+            panel.style.display = 'block';
+            const time = new Date().toLocaleTimeString();
+            content.innerHTML += `<div>[${time}] ${msg}</div>`;
+            console.log(msg);
+        }
+
         // تهيئة Telegram WebApp
         let tg = null;
+        debug("Starting WebApp...");
+
         if (window.Telegram && window.Telegram.WebApp) {
             tg = window.Telegram.WebApp;
             tg.ready();
             tg.expand();
             tg.MainButton.hide();
-            console.log("Telegram WebApp initialized");
+            debug("✅ Telegram WebApp initialized");
+            debug("User ID: " + (tg.initDataUnsafe?.user?.id || "unknown"));
         } else {
-            console.error("Telegram WebApp not available");
+            debug("❌ Telegram WebApp not available");
             alert("يجب فتح هذه الصفحة من داخل تليجرام");
         }
 
@@ -389,19 +408,30 @@
             if (tg) {
                 document.getElementById('loadingOverlay').classList.add('active');
 
-                console.log("Sending data:", data);
+                debug("Sending data: " + JSON.stringify(data));
 
                 try {
-                    tg.sendData(JSON.stringify(data));
-                    console.log("Data sent successfully");
+                    const jsonData = JSON.stringify(data);
+                    debug("JSON length: " + jsonData.length);
+
+                    if (jsonData.length > 4096) {
+                        debug("❌ Data too long! Max 4096 chars");
+                        alert("البيانات طويلة جداً. اختصر الوصف.");
+                        document.getElementById('loadingOverlay').classList.remove('active');
+                        return;
+                    }
+
+                    tg.sendData(jsonData);
+                    debug("✅ Data sent to bot");
 
                     // إغلاق WebApp بعد إرسال البيانات
                     setTimeout(() => {
+                        debug("Closing WebApp...");
                         tg.close();
                     }, 300);
                 } catch (e) {
-                    console.error("Error sending data:", e);
-                    alert("حدث خطأ أثناء الإرسال: " + e.message);
+                    debug("❌ Error: " + e.message);
+                    alert("حدث خطأ: " + e.message);
                     document.getElementById('loadingOverlay').classList.remove('active');
                 }
             } else {
